@@ -1,0 +1,9 @@
+.env
+*.env
+.env.back
+*.back
+.actif
+description.txt
+.claude/
+.SKILL.avant.md
+.avant-*

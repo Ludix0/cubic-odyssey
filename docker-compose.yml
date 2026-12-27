@@ -1,0 +1,55 @@
+services:
+  cubic-odyssey:
+    image: ludix0/cubic-odyssey:latest
+    build: .
+    container_name: cubic-odyssey
+    restart: unless-stopped
+    # Jamais root : tout tourne avec le compte PUID/PGID, sans aucun droit spécial
+    user: "${PUID:?}:${PGID:?}"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Laisse au jeu le temps de se fermer (le script attend 60 s au maximum)
+    stop_grace_period: 90s
+    # Mode « host » : le serveur utilise directement l'adresse de la machine.
+    # Le pare-feu doit autoriser l'UDP sortant depuis ses ports 7774-7777.
+    # (Aucun port affiché dans « docker ps », c'est normal.)
+    network_mode: host
+    # Affiche le journal du jeu en direct (sinon il arrive par paquets, avec plusieurs minutes de retard)
+    tty: true
+    volumes:
+      - ${HOME}/volumes/cubic-odyssey/filesServer:/home/steam/cubic-odyssey_server
+      # Contient new-start.txt (nouvelle carte à la demande)
+      - ${HOME}/volumes/cubic-odyssey/config:/home/steam/config
+      - ${HOME}/volumes/cubic-odyssey/wine11:/home/steam/.wine
+      - ${HOME}/volumes/steamcmd:/home/steam/steamcmd
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - UPDATE_ON_START=true
+      # Vide = dernière version. Pour figer une ancienne version, mettre son identifiant :
+      # 7863676077936959088 = 25/11/2026 (en principe v1.4.2.1) : refusé par Steam sans compte (26/12/2026)
+      - SERVER_MANIFEST=
+      # Diagnostic réseau, vide en temps normal (ex. : +timestamp,+winsock,+iphlpapi)
+      - WINE_TRACE=
+      # --- Serveur ---
+      - SERVER_NAME=Ludix_CubicOdyssey_FR
+      # Mot de passe partagé par tous les serveurs ; s'il manque, Docker refuse de démarrer
+      # (serveur visible dans la liste publique).
+      - SERVER_PASSWORD=${password:?password manque dans steam-account.env}
+      - MAX_PLAYERS=${maxPlayers}
+      # --- Partie ---
+      # Vide = graine par défaut du jeu, celle de la partie actuelle. Ne la remplir que pour
+      # une nouvelle carte : la changer en cours de partie pourrait modifier la galaxie.
+      - GALAXY_SEED=
+      # ADVENTURE ou CREATIVE
+      - GAME_MODE=ADVENTURE
+      - STARTING_PORT=7774
+      - ENDING_PORT=7777
+      # TRUE = passe par les relais Epic si la liaison directe échoue
+      - ALLOW_RELAYING=TRUE
+      # FALSE = visible dans la liste publique ; TRUE = caché, Lobby Key obligatoire
+      - PRIVATE_SERVER=FALSE
+      # --- Système ---
+      - TZ=${TZ}
