@@ -9,7 +9,7 @@
 Docker container to host a **Cubic Odyssey** dedicated server (SteamCMD App ID `3858450`, Windows dedicated server build). Because the server binary (`CubicOdysseyServer.exe`) is Windows-only, the container runs it through **Wine** on a virtual display (Xvfb). The binary and its dependencies are downloaded and kept up to date automatically via SteamCMD, and everything runs as an unprivileged user (`steam`, remapped to your host `PUID`/`PGID`).
 
 - Docker Hub image: [`ludix0/cubic-odyssey`](https://hub.docker.com/r/ludix0/cubic-odyssey)
-- Networking: `host` mode (no port shown in `docker ps`). In bridge mode, players on the local network could not connect.
+- Networking: dedicated Docker network (the Compose default). Do not use `network_mode: host` on a machine with many Docker networks: the game opens one socket per network card, falls behind and disconnects players (see below)
 - Ports used: UDP `7774`–`7777` (game connection range, configurable)
 - Runs without root: `user:` in the compose file, no capabilities. The volume folders must exist and belong to `PUID`/`PGID`. If your `PUID` is not `1000`, remove `user:`, `cap_drop` and `security_opt`: the container then starts as root only to fix permissions, and drops root before starting anything
 - Wine 11 (WineHQ) is required: with Debian's Wine 10.0 the server started but no player could connect
@@ -52,7 +52,8 @@ services:
       - no-new-privileges:true
     stop_grace_period: 90s
     tty: true
-    network_mode: host
+    ports:
+      - "7774-7777:7774-7777/udp"
     volumes:
       - ${HOME}/volumes/cubic-odyssey/filesServer:/home/steam/cubic-odyssey_server
       - ${HOME}/volumes/cubic-odyssey/config:/home/steam/config
@@ -130,7 +131,11 @@ Players (`cl_*` files) are kept; planets, buildings and quests start over. The p
 
 | Port | Protocol | Usage |
 |------|----------|-------|
-| `7774`–`7777` (configurable via `STARTING_PORT`/`ENDING_PORT`) | UDP | Game connection port range |
+| `7774`–`7777` (configurable via `STARTING_PORT`/`ENDING_PORT`) | UDP | Game connection port range (if you change it, change `ports:` too) |
+
+### If players get disconnected while playing
+
+Check that the container does not use `network_mode: host`. On a host with 29 network cards (mostly Docker bridges), players were disconnected after 13 to 65 minutes. With the dedicated network, one player stayed connected for almost 4 hours over the internet. Joining from the same local network as the server has not been re-tested with this setup.
 
 ### If players get a connection timeout
 
@@ -148,7 +153,7 @@ The game uses Epic Online Services peer-to-peer connections (STUN over UDP). Beh
 Conteneur Docker permettant d'héberger un serveur dédié **Cubic Odyssey** (App ID SteamCMD `3858450`, build serveur dédié Windows). Le binaire du serveur (`CubicOdysseyServer.exe`) étant exclusivement Windows, le conteneur l'exécute via **Wine** sur un affichage virtuel (Xvfb). Le binaire et ses dépendances sont téléchargés et mis à jour automatiquement via SteamCMD, le tout en tant qu'utilisateur non privilégié (`steam`, remappé sur vos `PUID`/`PGID` hôte).
 
 - Image Docker Hub : [`ludix0/cubic-odyssey`](https://hub.docker.com/r/ludix0/cubic-odyssey)
-- Réseau : mode `host` (aucun port affiché dans `docker ps`). En mode bridge, les joueurs du réseau local ne pouvaient pas se connecter.
+- Réseau : réseau Docker dédié (celui créé par Compose). Ne pas utiliser `network_mode: host` sur une machine qui a beaucoup de réseaux Docker : le jeu ouvre une connexion par carte réseau, prend du retard et éjecte les joueurs (voir plus bas)
 - Ports utilisés : UDP `7774`–`7777` (plage de connexion du jeu, configurable)
 - Fonctionne sans root : `user:` dans le fichier compose, aucun droit spécial. Les dossiers des volumes doivent exister et appartenir à `PUID`/`PGID`. Si votre `PUID` n'est pas `1000`, retirer `user:`, `cap_drop` et `security_opt` : le conteneur démarre alors en root seulement pour régler les droits, puis quitte root avant de lancer quoi que ce soit
 - Wine 11 (WineHQ) est nécessaire : avec Wine 10.0 de Debian, le serveur démarrait mais aucun joueur ne pouvait se connecter
@@ -191,7 +196,8 @@ services:
       - no-new-privileges:true
     stop_grace_period: 90s
     tty: true
-    network_mode: host
+    ports:
+      - "7774-7777:7774-7777/udp"
     volumes:
       - ${HOME}/volumes/cubic-odyssey/filesServer:/home/steam/cubic-odyssey_server
       - ${HOME}/volumes/cubic-odyssey/config:/home/steam/config
@@ -269,7 +275,11 @@ Les joueurs (fichiers `cl_*`) sont conservés ; planètes, constructions et quê
 
 | Port | Protocole | Usage |
 |------|-----------|-------|
-| `7774`–`7777` (configurable via `STARTING_PORT`/`ENDING_PORT`) | UDP | Plage de ports de connexion du jeu |
+| `7774`–`7777` (configurable via `STARTING_PORT`/`ENDING_PORT`) | UDP | Plage de ports de connexion du jeu (si vous la changez, changer aussi `ports:`) |
+
+### Si les joueurs sont éjectés en cours de partie
+
+Vérifier que le conteneur n'utilise pas `network_mode: host`. Sur une machine à 29 cartes réseau (surtout des réseaux Docker), les joueurs étaient éjectés après 13 à 65 minutes. Avec le réseau dédié, un joueur est resté connecté presque 4 heures par internet. La connexion depuis le même réseau local que le serveur n'a pas encore été retestée avec ce réglage.
 
 ### Si les joueurs ont « délai dépassé »
 

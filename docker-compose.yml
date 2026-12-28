@@ -12,10 +12,11 @@ services:
       - no-new-privileges:true
     # Laisse au jeu le temps de se fermer (le script attend 60 s au maximum)
     stop_grace_period: 90s
-    # Mode « host » : le serveur utilise directement l'adresse de la machine.
-    # Le pare-feu doit autoriser l'UDP sortant depuis ses ports 7774-7777.
-    # (Aucun port affiché dans « docker ps », c'est normal.)
-    network_mode: host
+    # Réseau Docker réservé à ce jeu : il ne voit qu'une carte réseau, pas celles des autres serveurs.
+    # Vu de l'extérieur, l'adresse reste celle de la machine.
+    # Le pare-feu doit autoriser l'UDP sortant depuis les ports 7774-7777.
+    ports:
+      - "7774-7777:7774-7777/udp"
     # Affiche le journal du jeu en direct (sinon il arrive par paquets, avec plusieurs minutes de retard)
     tty: true
     volumes:
